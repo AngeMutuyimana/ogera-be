@@ -393,6 +393,161 @@ const repo = {
     }
   },
   /**
+   * Count employer applications received in a date range.
+   */
+  getEmployerNewApplicantsBetween: async (employerId: string, start: Date, end: Date): Promise<number> => {
+    try {
+      const { Op } = require('sequelize');
+      const count = await DB.JobApplications.count({
+        include: [
+          {
+            model: DB.Jobs,
+            as: 'job',
+            required: true,
+            where: {
+              employer_id: employerId,
+            },
+            attributes: [],
+          },
+        ],
+        where: {
+          applied_at: {
+            [Op.gte]: start,
+            [Op.lt]: end,
+          },
+        },
+        distinct: true,
+        col: 'application_id',
+      });
+      return Number(count ?? 0);
+    } catch (error) {
+      logger.error('[Dashboard] Error counting employer new applicants:', error);
+      return 0;
+    }
+  },
+  /**
+   * Count jobs filled in a date range.
+   */
+  getEmployerPositionsFilledBetween: async (employerId: string, start: Date, end: Date): Promise<number> => {
+    try {
+      const { Op } = require('sequelize');
+      const count = await DB.JobApplications.count({
+        include: [
+          {
+            model: DB.Jobs,
+            as: 'job',
+            required: true,
+            where: {
+              employer_id: employerId,
+            },
+            attributes: [],
+          },
+        ],
+        where: {
+          status: 'Accepted',
+          [Op.or]: [
+            {
+              reviewed_at: {
+                [Op.gte]: start,
+                [Op.lt]: end,
+              },
+            },
+            {
+              updated_at: {
+                [Op.gte]: start,
+                [Op.lt]: end,
+              },
+            },
+          ],
+        },
+        distinct: true,
+        col: 'application_id',
+      });
+      return Number(count ?? 0);
+    } catch (error) {
+      logger.error('[Dashboard] Error counting employer filled positions:', error);
+      return 0;
+    }
+  },
+  /**
+   * Count pending interviews for an employer.
+   */
+  getEmployerPendingInterviews: async (employerId: string): Promise<number> => {
+    try {
+      const { Op } = require('sequelize');
+      const count = await DB.Interviews.count({
+        where: {
+          status: {
+            [Op.in]: ['pending', 'scheduled'],
+          },
+          employer_id: employerId,
+        },
+      });
+      return Number(count ?? 0);
+    } catch (error) {
+      logger.error('[Dashboard] Error counting employer pending interviews:', error);
+      return 0;
+    }
+  },
+  /**
+   * Count contract employments expiring within the given range.
+   */
+  getContractsExpiringSoonBetween: async (start: Date, end: Date): Promise<number> => {
+    try {
+      const { Op } = require('sequelize');
+      const count = await DB.UserEmployments.count({
+        where: {
+          employment_type: 'contract',
+          is_current: true,
+          end_date: {
+            [Op.gte]: start,
+            [Op.lt]: end,
+          },
+        },
+      });
+      return Number(count ?? 0);
+    } catch (error) {
+      logger.error('[Dashboard] Error counting contracts expiring soon:', error);
+      return 0;
+    }
+  },
+  /**
+   * Build the employer quick stats payload.
+   */
+  getEmployerQuickStats: async (employerId: string, weekStart: Date, monthStart: Date, now: Date): Promise<{
+    newApplicantsThisWeek: number;
+    positionsFilledThisMonth: number;
+    interviewsPending: number;
+    contractsExpiringSoon: number;
+  }> => {
+    try {
+      const nextThirtyDays = new Date();
+      nextThirtyDays.setDate(nextThirtyDays.getDate() + 30);
+
+      const [newApplicantsThisWeek, positionsFilledThisMonth, interviewsPending, contractsExpiringSoon] = await Promise.all([
+        repo.getEmployerNewApplicantsBetween(employerId, weekStart, now),
+        repo.getEmployerPositionsFilledBetween(employerId, monthStart, now),
+        repo.getEmployerPendingInterviews(employerId),
+        repo.getContractsExpiringSoonBetween(now, nextThirtyDays),
+      ]);
+
+      return {
+        newApplicantsThisWeek,
+        positionsFilledThisMonth,
+        interviewsPending,
+        contractsExpiringSoon,
+      };
+    } catch (error) {
+      logger.error('[Dashboard] Error building employer quick stats:', error);
+      return {
+        newApplicantsThisWeek: 0,
+        positionsFilledThisMonth: 0,
+        interviewsPending: 0,
+        contractsExpiringSoon: 0,
+      };
+    }
+  },
+  /**
    * Employer application status breakdown — counts applications (across all their jobs) by status
    */
   getEmployerApplicationStatusBreakdown: async (employerId: string): Promise<{

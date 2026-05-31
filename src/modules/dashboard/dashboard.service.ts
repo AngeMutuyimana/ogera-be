@@ -74,6 +74,12 @@ export interface EmployerDashboardResponse {
     status: string;
     applied_at: Date;
   }>;
+  quickStats: {
+    newApplicantsThisWeek: number;
+    positionsFilledThisMonth: number;
+    interviewsPending: number;
+    contractsExpiringSoon: number;
+  };
 }
 
 /**
@@ -89,6 +95,9 @@ export const getStudentDashboard = async (userId: string, periodDays = 30): Prom
       const currentEnd = now;
       const prevStart = new Date(currentStart.getTime() - periodMs);
       const prevEnd = new Date(currentStart.getTime());
+      const weekStart = new Date(now);
+      weekStart.setDate(weekStart.getDate() - 7);
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
       // Applications: count in current and previous periods
       const currentApplications = await repo.getStudentApplicationsCountBetween(userId, currentStart, currentEnd);
@@ -160,6 +169,9 @@ export const getEmployerDashboard = async (employerId: string, periodDays = 30):
       const currentEnd = now;
       const prevStart = new Date(currentStart.getTime() - periodMs);
       const prevEnd = new Date(currentStart.getTime());
+      const weekStart = new Date(now);
+      weekStart.setDate(weekStart.getDate() - 7);
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
       const [
         currentJobsPosted,
@@ -187,6 +199,8 @@ export const getEmployerDashboard = async (employerId: string, periodDays = 30):
         repo.getEmployerRecentApplicants(employerId, 5),
       ]);
 
+      const quickStats = await repo.getEmployerQuickStats(employerId, weekStart, monthStart, currentEnd);
+
       return {
         jobsPosted: {
           value: currentJobsPosted,
@@ -208,6 +222,7 @@ export const getEmployerDashboard = async (employerId: string, periodDays = 30):
         weeklyActivity,
         applicationBreakdown,
         recentApplicants,
+        quickStats,
       };
     } catch (error) {
       logger.error('[Dashboard Service] Error fetching employer dashboard:', error);
