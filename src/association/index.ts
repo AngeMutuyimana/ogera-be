@@ -33,6 +33,11 @@ import { TaskModel } from '@/database/models/task.model';
 import { ConversationModel } from '@/database/models/conversation.model';
 import { MessageModel } from '@/database/models/message.model';
 import { TransactionModel } from '@/database/models/transaction.model';
+import { JobReactionModel } from "@/database/models/jobReaction.model";
+import { BadgePurchaseModel } from '@/database/models/badgePurchase.model';
+import { StudentLinkModel } from '@/database/models/studentLink.model';
+import { PeerReviewModel } from '@/database/models/peerReview.model';
+import { PeerReviewReplyModel } from "@/database/models/peerReviewReply.model";
 
 export const setupAssociations = () => {
     // ====================== USER ↔ ROLE ======================
@@ -803,4 +808,152 @@ MessageModel.belongsTo(UserModel, {
     onUpdate: 'CASCADE',
     onDelete: 'CASCADE',
 });
+// ====================== JOB REACTIONS ======================
+
+// One Job can have many reactions
+JobModel.hasMany(JobReactionModel, {
+    foreignKey: "job_id",
+    as: "reactions",
+    onUpdate: "CASCADE",
+    onDelete: "CASCADE",
+});
+
+// One reaction belongs to one Job
+JobReactionModel.belongsTo(JobModel, {
+    foreignKey: "job_id",
+    as: "job",
+    onUpdate: "CASCADE",
+    onDelete: "CASCADE",
+});
+
+// One User can react to many jobs
+UserModel.hasMany(JobReactionModel, {
+    foreignKey: "user_id",
+    as: "jobReactions",
+    onUpdate: "CASCADE",
+    onDelete: "CASCADE",
+});
+
+// One reaction belongs to one User
+JobReactionModel.belongsTo(UserModel, {
+    foreignKey: "user_id",
+    as: "user",
+    onUpdate: "CASCADE",
+    onDelete: "CASCADE",
+    });
+
+// ====================== USER ↔ BADGE PURCHASES ======================
+UserModel.hasMany(BadgePurchaseModel, {
+    foreignKey: 'user_id',
+    sourceKey: 'user_id',
+    as: 'badgePurchases',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+BadgePurchaseModel.belongsTo(UserModel, {
+    foreignKey: 'user_id',
+    targetKey: 'user_id',
+    as: 'user',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+// ====================== COMMUNITY WORKSPACE ======================
+
+// -------------------------------------------------
+// USER ↔ STUDENT LINK
+// One student can have one submitted profile link
+// -------------------------------------------------
+
+UserModel.hasOne(StudentLinkModel, {
+    foreignKey: 'user_id',
+    as: 'studentLink',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+StudentLinkModel.belongsTo(UserModel, {
+    foreignKey: 'user_id',
+    as: 'student',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+// -------------------------------------------------
+// STUDENT LINK ↔ PEER REVIEWS
+// One submitted profile can have many peer reviews
+// -------------------------------------------------
+
+StudentLinkModel.hasMany(PeerReviewModel, {
+    foreignKey: 'link_id',
+    as: 'peerReviews',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+PeerReviewModel.belongsTo(StudentLinkModel, {
+    foreignKey: 'link_id',
+    as: 'studentLink',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+// -------------------------------------------------
+// USER ↔ PEER REVIEWS
+// One student can write many reviews
+// -------------------------------------------------
+
+UserModel.hasMany(PeerReviewModel, {
+    foreignKey: 'reviewer_id',
+    as: 'writtenPeerReviews',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+PeerReviewModel.belongsTo(UserModel, {
+    foreignKey: 'reviewer_id',
+    as: 'reviewer',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+// -------------------------------------------------
+// PEER REVIEW ↔ REPLY
+// One review can have one reply from the profile owner
+// -------------------------------------------------
+
+PeerReviewModel.hasOne(PeerReviewReplyModel, {
+    foreignKey: 'review_id',
+    as: 'reply',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+PeerReviewReplyModel.belongsTo(PeerReviewModel, {
+    foreignKey: 'review_id',
+    as: 'review',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+// -------------------------------------------------
+// USER ↔ REVIEW REPLIES
+// One user can write many replies
+// -------------------------------------------------
+
+UserModel.hasMany(PeerReviewReplyModel, {
+    foreignKey: 'user_id',
+    as: 'reviewReplies',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
+PeerReviewReplyModel.belongsTo(UserModel, {
+    foreignKey: 'user_id',
+    as: 'author',
+    onUpdate: 'CASCADE',
+    onDelete: 'CASCADE',
+});
+
 }

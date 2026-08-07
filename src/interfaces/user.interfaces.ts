@@ -17,6 +17,7 @@ export interface User {
     cover_letter?: string;
     preferred_location?: string;
     profile_image_url?: string;
+    profile_image_public_id?: string;
 
     terms_accepted: boolean;
     privacy_accepted: boolean;
@@ -47,6 +48,13 @@ export interface User {
     interaction_score?: number | null;
     trust_score?: number | null;
     trust_level?: string | null;
+
+    /** Student membership badge tier */
+    badge?: 'FREE' | 'PREMIUM' | 'PIONEER';
+    badge_expiry_date?: Date | null;
+    subscription_start_date?: Date | null;
+    subscription_end_date?: Date | null;
+    pioneer_eligible?: boolean;
 
     created_at: Date;
     updated_at: Date;

@@ -16,6 +16,7 @@ export type UserCreationAttributes = Optional<
     | 'cover_letter'
     | 'preferred_location'
     | 'profile_image_url'
+    | 'profile_image_public_id'
     | 'reset_otp'
     | 'reset_otp_expiry'
     | 'terms_accepted'
@@ -34,6 +35,11 @@ export type UserCreationAttributes = Optional<
     | 'interaction_score'
     | 'trust_score'
     | 'trust_level'
+    | 'badge'
+    | 'badge_expiry_date'
+    | 'subscription_start_date'
+    | 'subscription_end_date'
+    | 'pioneer_eligible'
 >;
 
 export class UserModel
@@ -58,6 +64,7 @@ export class UserModel
     public cover_letter?: string;
     public preferred_location?: string;
     public profile_image_url?: string;
+    public profile_image_public_id?: string;
 
     public terms_accepted!: boolean;
     public privacy_accepted!: boolean;
@@ -86,6 +93,12 @@ export class UserModel
     public interaction_score?: number | null;
     public trust_score?: number | null;
     public trust_level?: string | null;
+
+    public badge!: 'FREE' | 'PREMIUM' | 'PIONEER';
+    public badge_expiry_date?: Date | null;
+    public subscription_start_date?: Date | null;
+    public subscription_end_date?: Date | null;
+    public pioneer_eligible!: boolean;
 
     public readonly created_at!: Date;
     public readonly updated_at!: Date;
@@ -128,15 +141,15 @@ export default function (sequelize: Sequelize): typeof UserModel {
                 allowNull: false,
             },
 
-            mobile_number: {
-                type: DataTypes.STRING(15),
-                allowNull: false,
-            },
+           country_code: {
+  type: DataTypes.STRING(10),
+  allowNull: true,
+},
 
-            country_code: {
-                type: DataTypes.STRING(10),
-                allowNull: true,
-            },
+mobile_number: {
+  type: DataTypes.STRING(20),
+  allowNull: true,
+},
 
             password_hash: {
                 type: DataTypes.TEXT,
@@ -211,6 +224,11 @@ export default function (sequelize: Sequelize): typeof UserModel {
                 allowNull: true,
                 comment: 'URL to user profile image',
             },
+            profile_image_public_id: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+    comment: 'Cloudinary public_id of profile image',
+},
 
             /* ⭐ LEGAL FIELDS */
             terms_accepted: {
@@ -311,6 +329,29 @@ export default function (sequelize: Sequelize): typeof UserModel {
             trust_level: {
                 type: DataTypes.STRING(32),
                 allowNull: true,
+            },
+
+            badge: {
+                type: DataTypes.ENUM('FREE', 'PREMIUM', 'PIONEER'),
+                allowNull: false,
+                defaultValue: 'FREE',
+            },
+            badge_expiry_date: {
+                type: DataTypes.DATE,
+                allowNull: true,
+            },
+            subscription_start_date: {
+                type: DataTypes.DATE,
+                allowNull: true,
+            },
+            subscription_end_date: {
+                type: DataTypes.DATE,
+                allowNull: true,
+            },
+            pioneer_eligible: {
+                type: DataTypes.BOOLEAN,
+                allowNull: false,
+                defaultValue: false,
             },
 
             created_at: {
